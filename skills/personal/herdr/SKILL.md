@@ -29,7 +29,7 @@ herdr-app commands    # window commands and their arguments
 | A helper you manage and that reports back to you (review, Command Code handoff, test run, dev server) | `hc run --bg` | Only under your own terminal's agent entry. It ends when you end unless `--outlive-parent`. |
 | Work the person wants to watch or steer, or that must outlive this session (a long implementation, work on another machine) | `herdr-app do space.new` (or `tab.new`) | As its own space or tab, in the right machine's group. |
 
-A terminal appears in the window only when a space, tab or pane holds it. `hc run` never creates one, and `--no-parent` or `--outlive-parent` do not make it visible. When the person says "I want to see it" or "put it in the <machine> space", use `herdr-app`.
+A terminal appears in the window only when a space, tab or pane holds it. `hc run` never creates one, and `--no-parent` or `--outlive-parent` do not make it visible. When the person says "I want to see it" or "put it in the <machine> space", use `herdr-app`: start it with `space.new`/`tab.new`, or show an already running one with `terminal.show` (below).
 
 ## Start a helper (hc run)
 
@@ -54,11 +54,42 @@ herdr-app do space.new --name api-fix --machine vps --folder /srv/api --argv '["
 herdr-app do tab.new --space <space-id> --name tests --argv '["npm","test"]' --focus false
 ```
 
-The reply gives the terminal address (for example `vps/t3h`). From then on manage it with `hc` like any other terminal. It is not your child: it keeps running when you end, and it does not report back unless its task tells it to (`hc send $HC_TERMINAL_ID "…"`).
+The reply gives the terminal address (for example `mini/t3h`). From then on manage it with `hc` like any other terminal. It is not your child: it keeps running when you end, and it does not report back unless its task tells it to (`hc send $HC_TERMINAL_ID "…"`).
 
 Inspect before acting: `herdr-app ls` (spaces > tabs > terminals) and `herdr-app status`. Do not run bare `herdr-app`, which opens the window. To hand a terminal back to its parent and take its pane away, use `herdr-app do terminal.park --terminal <t>`.
 
-Moving an already running `hc run` terminal into a space isn't supported. If the person wants a running helper visible, say so: the usual fix is to stop it early (`hc kill`) and start it again with `space.new`, reusing its task text from `hc get <t>` (`argv`).
+### Move or show a session somewhere else
+
+Any live terminal can be put in front of the person, wherever it runs (this machine, another machine, an `hc run` helper):
+
+```bash
+herdr-app do agent.focus --terminal mini/t3h                 # jump to that agent (sub-agents too)
+herdr-app do terminal.show --terminal mini/t3h --pane <pane> # show it in that pane, in place of the pane's own terminal
+herdr-app do terminal.show --pane <pane>                        # put the pane's own terminal back
+herdr-app do pane.focus --terminal mini/t3h                  # focus the pane already showing it
+herdr-app do tab.move --id <tab> --index 1                      # reorder tabs within a space
+herdr-app do terminal.park --terminal <t>                       # take its pane away; it keeps running
+```
+
+`terminal.show` is a view, not a move: the program keeps running where it is, and nothing restarts. Pane and tab IDs come from `herdr-app ls`. Change only panes you created, or the ones the person names.
+
+### Add to a space that already exists on another machine
+
+A tab inherits its space's machine, so to add work beside an existing remote agent, find the space ID with `herdr-app ls` and:
+
+```bash
+herdr-app do tab.new --space <space-id> --name tests --folder <path on that machine> --argv '["claude"]' --task "…" --focus false
+```
+
+### Make the folder first
+
+`--folder` must already exist on the target machine. Create it there before launching, for example a worktree for the agent:
+
+```bash
+hc exec --on <machine> -- git -C <repo> fetch origin
+hc exec --on <machine> -- git -C <repo> worktree add <repo>/.claude/worktrees/<name> -b <branch> origin/<base>
+herdr-app do space.new --name <name> --machine <machine> --folder <repo>/.claude/worktrees/<name> --argv '["claude"]' --task "…" --focus false
+```
 
 ## First launch prompts
 
