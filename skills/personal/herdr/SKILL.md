@@ -32,6 +32,42 @@ Read the matching file before guessing a flag. If a command there fails with an 
 
 A terminal appears in the window only when a space, tab or pane holds it. `hc run` never creates one, and `--no-parent` or `--outlive-parent` do not make it visible. When the person says "I want to see it" or "put it in the <machine> space", use `herdr-app`: start it with `space.new`/`tab.new`, or show an already running one with `terminal.show` (below).
 
+## Start a session anywhere
+
+Use this whenever the person says "start a session / an agent" without caring which computer is awake, and always from agents that do not live in a Herdr terminal (Hermes, cron jobs, chat bots). Any machine can be the caller; any connected machine can be the target.
+
+**1. See what is online.**
+
+```bash
+hc machine ls        # each configured machine and its state
+hc ls                # live terminals on every connected machine, with where (space / tab)
+```
+
+The machine you are on is always available and is not listed. Only a machine whose state is `connected` can take work right now; anything else (connecting, unreachable), do not wait on it.
+
+**2. Pick the target machine.** In order: the one the person named; else the one that holds the repo or folder the work needs (check with `hc exec --on <m> -- test -d <path>`); else the caller's own machine. If the preferred one is offline, use the next and say so in the reply.
+
+**3. Find a window to show it in.** A space can only be made by a running Herdr window, and the window lives on whichever computer the person sits at. Probe, fastest first:
+
+```bash
+pgrep -x Herdr >/dev/null && herdr-app status >/dev/null 2>&1 && echo here     # window on this machine
+hc exec --on <m> -- pgrep -x Herdr >/dev/null && echo "on <m>"                 # window on another machine
+```
+
+- **Window here:** `herdr-app do space.new --machine <target> --folder <path> --argv '["claude"]' --task "…" --focus false`.
+- **Window on machine W:** drive it there, the space still runs on the target: `hc exec --on W -- /bin/bash -lc 'herdr-app do space.new --machine <target> --folder <path> --argv "[\"claude\"]" --task "…" --focus false'`. Use the target's name as W's `hc machine ls` knows it.
+- **No window anywhere** (laptop asleep or closed): start it detached so it does not die with you, and give it a findable name:
+
+```bash
+hc run --bg --on <target> --no-parent --outlive-parent --name <name> --cwd <path> claude "<task>"
+```
+
+Never run `herdr-app status` or `ls` without the `pgrep` guard on a machine with no window: it hangs instead of failing.
+
+**4. Report back** the address (`<target>/tN`), the space name or "detached", and how to reach it. A detached session keeps running; when the person opens Herdr they can show it in any pane (`terminal.show`, below), jump to it (`agent.focus`), or attach from any terminal with `hc attach <target>/tN`.
+
+If the caller is not in a Herdr terminal, `$HC_TERMINAL_ID` is empty, so do not tell the agent to report with `hc send $HC_TERMINAL_ID`. Check on it later with `hc get` / `hc read` instead.
+
 ## Start a helper (hc run)
 
 Check `hc templates` for a ready-made role first. Otherwise start the agent interactively with its first task in the same call (a send to a booting agent can be dropped):
