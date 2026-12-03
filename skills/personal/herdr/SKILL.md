@@ -12,13 +12,14 @@ Two tools, nothing else:
 
 Never use the legacy `herdr` CLI (`herdr pane …`, `herdr agent …`, `herdr workspace …`), even when `HERDR_ENV=1` is set. Its IDs and sessions are not the ones the person's window shows.
 
-The installed binaries are the authority. Read the manual before anything not covered here, and check exact arguments with `--help`:
+## Reference: look here before probing
 
-```bash
-hc --skill            # full hc manual
-herdr-app --skill     # full window manual
-herdr-app commands    # window commands and their arguments
-```
+Full option-level references ship beside this file, generated from the installed binaries, so you rarely need to run `--help`:
+
+- [reference/hc.md](reference/hc.md): the hc manual plus every command's options (`run`, `read`, `wait`, `exec`, `file`, `machine`, …).
+- [reference/herdr-app.md](reference/herdr-app.md): the window manual plus a table of all window commands and their arguments (`space.*`, `tab.*`, `pane.*`, `terminal.*`, `agent.*`, `layout.*`).
+
+Read the matching file before guessing a flag. If a command there fails with an unknown option, the installed version moved on: check `hc --version` / `herdr-app --version` against the reference header, use `hc <cmd> --help` or `herdr-app commands`, and regenerate with `./refresh-reference.sh`.
 
 `$HC_TERMINAL_ID` is your own terminal's address (for example `t4y`). Addresses are an ID (`t7`), a live name (`review`), or `machine/t7` for another machine.
 
