@@ -45,7 +45,7 @@ hc ls                # live terminals on every connected machine, with where (sp
 
 The machine you are on is always available and is not listed. Only a machine whose state is `connected` can take work right now; anything else (connecting, unreachable), do not wait on it.
 
-**2. Pick the target machine.** In order: the one the person named; else the one that holds the repo or folder the work needs (check with `hc exec --on <m> -- test -d <path>`); else the caller's own machine. If the preferred one is offline, use the next and say so in the reply.
+**2. Pick the target machine.** In order: the one the person named; else the one that holds the repo or folder the work needs (check with `hc exec --on <m> -- test -d <path>`); if several hold it, prefer the one whose window the person is at, so the session shows up for them; else the caller's own machine. If the preferred one is offline, use the next and say so in the reply.
 
 **3. Find a window to show it in.** A space can only be made by a running Herdr window, and the window lives on whichever computer the person sits at. Probe, fastest first:
 
@@ -55,7 +55,7 @@ hc exec --on <m> -- pgrep -x Herdr >/dev/null && echo "on <m>"                 #
 ```
 
 - **Window here:** `herdr-app do space.new --machine <target> --folder <path> --argv '["claude"]' --task "…" --focus false`.
-- **Window on machine W:** drive it there, the space still runs on the target: `hc exec --on W -- /bin/bash -lc 'herdr-app do space.new --machine <target> --folder <path> --argv "[\"claude\"]" --task "…" --focus false'`. Use the target's name as W's `hc machine ls` knows it.
+- **Window on machine W:** drive it there, the space still runs on the target: `hc exec --on W -- /bin/bash -lc 'herdr-app do space.new --machine <target> --folder <path> --argv "[\"claude\"]" --task "…" --focus false'`. Use the target's name as W's `hc machine ls` knows it, and leave `--machine` out when the target is W itself: a machine does not know itself by name, so `--machine <W>` fails (exit 1).
 - **No window anywhere** (laptop asleep or closed): start it detached so it does not die with you, and give it a findable name:
 
 ```bash
